@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SECURE FGD — Country Comparison</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#F3F4F6;color:#111827;font-size:15px}
+.app{max-width:980px;margin:0 auto;padding:1.5rem}
+h1{font-size:18px;font-weight:600;color:#111827;margin-bottom:4px}
+.subtitle{font-size:13px;color:#6B7280;margin-bottom:1.5rem}
+
+/* stat row */
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.5rem}
+.stat-card{border-radius:10px;padding:12px 16px;cursor:pointer;border:1px solid;transition:opacity .12s}
+.stat-card:hover{opacity:.85}
+.stat-n{font-weight:700;font-size:26px;margin-bottom:2px}
+.stat-l{font-size:12px;opacity:.8}
+
+/* tabs */
+.view-tabs{display:flex;gap:6px;margin-bottom:1.25rem}
+.tab-btn{padding:8px 16px;border-radius:8px;border:1px solid #E5E7EB;background:transparent;color:#6B7280;font-size:13px;cursor:pointer;font-family:inherit;transition:all .12s}
+.tab-btn.active{background:#fff;border-color:#D1D5DB;color:#111827;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+
+/* filters */
+.filter-section{margin-bottom:12px}
+.filter-label{font-size:10px;font-weight:700;color:#9CA3AF;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.filter-row{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:5px 13px;border-radius:999px;font-size:12px;cursor:pointer;border:1px solid #E5E7EB;background:transparent;color:#9CA3AF;font-family:inherit;transition:all .12s;white-space:nowrap}
+.chip:hover{border-color:#D1D5DB;color:#6B7280}
+
+.results-note{font-size:12px;color:#9CA3AF;margin-bottom:1rem;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.inline-badge{padding:1px 8px;border-radius:999px;font-size:11px}
+
+/* card grid */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+
+/* card */
+.card{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:1rem 1.25rem;display:flex;flex-direction:column;gap:8px}
+.card-title{font-weight:600;font-size:14px;color:#111827;line-height:1.4}
+.card-summary{font-size:13px;color:#6B7280;line-height:1.6}
+
+/* badges */
+.badge{padding:2px 10px;border-radius:999px;font-size:11px;font-weight:500;display:inline-block}
+.pt-tags{display:flex;gap:4px;flex-wrap:wrap}
+.pt-tag{padding:1px 7px;border-radius:999px;font-size:10px;font-weight:500}
+.country-dots{display:flex;gap:4px;flex-wrap:wrap}
+.cdot{padding:2px 9px;border-radius:999px;font-size:11px}
+.cdot.inactive{background:#F3F4F6;color:#9CA3AF;opacity:.45}
+
+/* expand */
+.expand-btn{display:flex;align-items:center;gap:4px;background:none;border:none;cursor:pointer;color:#9CA3AF;font-size:12px;padding:0;font-family:inherit;margin-top:2px}
+.expand-btn:hover{color:#6B7280}
+.country-notes{border-top:1px solid #F3F4F6;padding-top:12px;display:flex;flex-direction:column;gap:12px}
+.note-pill{padding:1px 8px;border-radius:999px;font-size:11px;font-weight:500;display:inline-block;margin-bottom:4px}
+.note-text{font-size:13px;color:#6B7280;margin-top:3px;line-height:1.6}
+
+/* spotlight */
+.country-selector{display:flex;gap:6px;margin-bottom:1.5rem;flex-wrap:wrap}
+.country-btn{padding:8px 20px;border-radius:8px;border:1px solid #E5E7EB;background:transparent;color:#6B7280;font-size:14px;cursor:pointer;font-family:inherit;transition:all .12s}
+.stats-row{display:flex;gap:8px;margin-bottom:1.5rem;flex-wrap:wrap}
+.mini-stat{background:#fff;border-radius:8px;padding:8px 16px;border:1px solid #E5E7EB}
+.mini-n{font-weight:700;font-size:20px;color:#111827}
+.mini-l{font-size:12px;color:#6B7280;margin-top:2px}
+.section-block{margin-bottom:2rem}
+.section-heading{font-weight:600;font-size:14px;color:#111827;margin:0 0 10px}
+.consensus-note{background:#fff;border:1px solid #E5E7EB;border-radius:8px;padding:12px 16px}
+.consensus-note p{font-size:13px;color:#6B7280;line-height:1.6}
+.consensus-note strong{color:#111827}
+.link-btn{border:none;background:none;cursor:pointer;color:#2563EB;font-size:13px;padding:0;text-decoration:underline;font-family:inherit}
+.empty-msg{font-size:14px;color:#9CA3AF;text-align:center;padding:2.5rem;grid-column:1/-1}
+
+@media(max-width:600px){
+  .stat-row{grid-template-columns:1fr}
+  .stat-n{font-size:20px}
+  .card-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>SECURE FGD — Cross-Country Comparison</h1>
+  <p class="subtitle">32 findings from Ghana, Kenya &amp; Tanzania · Filter by product area and coverage · Includes self-monitoring deep-dive</p>
+  <div id="root"></div>
+</div>
+
+<script>
+const COUNTRIES = {GH:"Ghana",KE:"Kenya",TZ:"Tanzania"};
+const CS = {
+  GH:{bg:"#FEF3C7",c:"#92400E",border:"#F59E0B"},
+  KE:{bg:"#D1FAE5",c:"#065F46",border:"#10B981"},
+  TZ:{bg:"#DBEAFE",c:"#1E3A8A",border:"#3B82F6"},
+};
+const PT = {
+  BP:{label:"BP devices",       bg:"#DBEAFE",c:"#1E3A8A",active:"#1D4ED8",aBg:"#EFF6FF"},
+  PE:{label:"PE biomarker",     bg:"#EDE9FE",c:"#4C1D95",active:"#7C3AED",aBg:"#F5F3FF"},
+  Hb:{label:"Hb screening",    bg:"#CCFBF1",c:"#134E4A",active:"#0D9488",aBg:"#F0FDFA"},
+  AE:{label:"Anemia etiology",  bg:"#FEF3C7",c:"#78350F",active:"#D97706",aBg:"#FFFBEB"},
+  Tx:{label:"Therapeutics",    bg:"#FFE4E6",c:"#9F1239",active:"#E11D48",aBg:"#FFF1F2"},
+  SM:{label:"Self-monitoring",  bg:"#E0E7FF",c:"#3730A3",active:"#4338CA",aBg:"#EEF2FF"},
+};
+const PT_ORDER=["BP","PE","Hb","AE","Tx","SM"];
+
+const D=[
+  {id:1,cov:3,c:["GH","KE","TZ"],pt:["PE","Hb"],
+   title:"Symptom-driven, delayed diagnosis",
+   summary:"PE and anemia most commonly identified after symptom onset. Late ANC initiation (second–third trimester) is a structural feature in all three settings.",
+   notes:{GH:"Women learn about high BP at hospital visits; some report no prior symptoms; others describe headache, dizziness, stress. Denial common — belief that high BP only affects older people.",KE:"PE identified through symptom onset or BP detection at clinics. Largely reactive care; women often present only after complications develop.",TZ:"PE first recognised in second trimester when swollen legs/feet appear. Transport costs prevent earlier clinic attendance."}},
+  {id:2,cov:3,c:["GH","KE","TZ"],pt:["PE"],
+   title:"Late ANC initiation constrains early intervention",
+   summary:"Women enter ANC in the second trimester or later, limiting feasibility of first-trimester screening — the critical window for PE risk biomarker use and aspirin prophylaxis.",
+   notes:{GH:"Delay in attending ANC cited as a barrier to anemia diagnosis.",KE:"Late initiation (often third trimester) is a major driver of poor outcomes per community leaders.",TZ:"Women stay home until close to due date due to transport costs; PE recognition mostly occurs in the second trimester."}},
+  {id:3,cov:3,c:["GH","KE","TZ"],pt:["BP"],
+   title:"BP device shortages and reliability issues",
+   summary:"All three countries face some combination of device shortages, maintenance failures, and reliability concerns limiting effective BP screening.",
+   notes:{GH:"Current cuff-based devices described as uncomfortable (too tight); demand for redesigned devices.",KE:"Battery-operated devices malfunction; inappropriate cuff sizes for higher BMI women; inconsistent availability in public facilities.",TZ:"Most district hospitals have only two BP machines — one for clinic, one for labour ward — severely insufficient for patient volume."}},
+  {id:4,cov:3,c:["GH","KE","TZ"],pt:["BP","SM"],
+   title:"Demand for improved BP monitoring technology",
+   summary:"Participants across all three countries expressed demand for better BP devices, though the envisioned designs and delivery models differed.",
+   notes:{GH:"Want devices that measure by touch or worn on body; home use supported; only licensed professionals should operate.",KE:"Need for accurate, maintained, well-sized devices; women strongly support self-monitoring; community leaders prefer a CHP-led delivery model.",TZ:"CHWs urgently need portable devices for community-level screening; more machines needed at district hospitals."}},
+  {id:5,cov:3,c:["GH","KE","TZ"],pt:["Hb","AE"],
+   title:"Presumptive iron given without etiology confirmation",
+   summary:"Anemic women receive iron supplementation without testing to confirm iron deficiency is the actual cause — identified as a gap in all three settings.",
+   notes:{GH:"Participants unaware of tools to distinguish cause of anemia beyond standard blood test; desire for portable AI-driven alternatives.",KE:"Women told they have 'low blood' and given iron without investigation; participants call for tests that distinguish causes before treatment.",TZ:"No additional testing beyond initial ANC panel (malaria, sickle cell, HIV); folic acid provided as primary treatment."}},
+  {id:6,cov:3,c:["GH","KE","TZ"],pt:["BP","PE","Hb","AE","Tx"],
+   title:"Stockouts force women to private pharmacies",
+   summary:"Drug stockouts at public facilities are consistent across all three countries, pushing women to private pharmacies where costs are higher — affects all product access pathways.",
+   notes:{GH:"Despite NHIS coverage, some medicines unavailable at facilities; community pharmacy is the common fallback.",KE:"Intermittent stockouts confirmed across PE and anemia medicines; near-expiry drug distribution also reported.",TZ:"PE medicines supposed to be free at clinics but frequent stockouts force private pharmacy purchases."}},
+  {id:7,cov:3,c:["GH","KE","TZ"],pt:["BP","PE","Hb","AE","Tx"],
+   title:"Financial burden as a significant access barrier",
+   summary:"Cost of medicines, testing, and clinic visits creates significant burden in all three countries — affects affordability across all SECURE product categories.",
+   notes:{GH:"Free maternal health care and NHIS don't cover all services; cost cited as a barrier to laboratory testing.",KE:"Cumulative cost of daily medication, tests, and clinic visits described as burdensome; most women pay out-of-pocket.",TZ:"Medication affordable for employed women but prohibitive for those without income; only half-doses often provided free at clinics."}},
+  {id:8,cov:3,c:["GH","KE","TZ"],pt:["BP","PE","Hb","AE"],
+   title:"Health education in plain language urgently needed",
+   summary:"All three settings identified the gap between medical terminology and what patients can understand — critical for any new diagnostic product introduction.",
+   notes:{GH:"Medical terminology described as intimidating; participants requested education in 'the simplest terms, not medical terminologies.'",KE:"Inadequate counselling about medicine purpose, benefits, and side effects creates anxiety and reduces adherence.",TZ:"CHWs request continuous local-level training to keep current on practices and communicate effectively to communities."}},
+  {id:9,cov:3,c:["GH","KE","TZ"],pt:["Hb","AE"],
+   title:"No routine etiology workup before anemia treatment",
+   summary:"Healthcare providers do not routinely investigate the cause of anemia before prescribing iron — directly defines the IDA biomarker use case.",
+   notes:{GH:"No awareness of tools to distinguish cause of anemia beyond standard blood test.",KE:"One-size-fits-all iron prescribing recognised as a gap; cause-specific testing demanded by both women and community leaders.",TZ:"Only malaria, sickle cell, and HIV tested at first ANC; anemia cause not investigated before folic acid is prescribed."}},
+  {id:10,cov:2,c:["KE","TZ"],pt:["Tx"],
+   title:"Safety fears about medicines during pregnancy",
+   summary:"Women in Kenya and Tanzania expressed fears about harm to the unborn child from medicines, leading to hesitation — notably absent in Ghana.",
+   notes:{KE:"Mixed or conflicting provider advice reinforced fear; some women refused medication. Concerns also about quality and proper storage of drugs.",TZ:"One participant researched liver impact before agreeing to start medication. Most needed significant mental preparation to take daily tablets."}},
+  {id:11,cov:2,c:["KE","TZ"],pt:["Hb","Tx"],
+   title:"IFAS metallic taste drives non-adherence",
+   summary:"Iron and folic acid supplementation is poorly adhered to in Kenya and Tanzania due to metallic taste, large pill burden, and duration fatigue.",
+   notes:{KE:"IFAS widely rejected or taken inconsistently; women collect supplements at clinic but don't take as prescribed. Alternatives exist but are more expensive.",TZ:"Metallic taste causes women to start but not complete the dosage — confirmed by CHWs as a major adherence barrier."}},
+  {id:12,cov:2,c:["KE","TZ"],pt:["BP","SM"],
+   title:"CHP/CHW-led community screening model preferred",
+   summary:"Kenya and Tanzania — both with dedicated community worker FGDs — identified a community health worker-led approach as the preferred community BP screening model.",
+   notes:{KE:"Community leaders recommend devices be entrusted to trained, accountable CHPs who conduct household visits, screen, interpret, and refer. Self-monitoring by women viewed with caution.",TZ:"CHWs see themselves as trusted 'doctors' in their communities and urgently request portable BP devices. Continuous local-level training also requested."}},
+  {id:13,cov:2,c:["KE","TZ"],pt:["BP","Hb"],
+   title:"Transport costs as a primary access barrier",
+   summary:"Transport costs emerged as a critical structural barrier in Kenya and Tanzania — limiting access to both BP monitoring at facilities and anemia blood testing.",
+   notes:{KE:"Long distances to facilities and associated travel costs discourage ANC attendance and limit early detection.",TZ:"Most clinics not within walking distance; transport costs frequently prevent routine attendance; extra pharmacy trips add further burden."}},
+  {id:14,cov:2,c:["GH","KE"],pt:["Tx","Hb"],
+   title:"National insurance coverage gaps and inconsistencies",
+   summary:"Ghana (NHIS) and Kenya (SHA) both have national insurance systems, but both identified significant coverage gaps affecting access to medicines and diagnostic testing.",
+   notes:{GH:"Free maternal health care and NHIS don't cover all medications; some key medicines are excluded.",KE:"SHA/SHIF coverage partial and unreliable; SHA reimbursement delays affect facility-level procurement; women without coverage particularly disadvantaged."}},
+  {id:15,cov:1,c:["GH"],pt:["BP"],
+   title:"Drug peddlers and herbal sellers as informal BP screening actors",
+   summary:"Ghana-specific: drug peddlers and herbal medicine sellers in markets informally conduct BP screening — a community access channel not reported in Kenya or Tanzania.",
+   notes:{GH:"Screening happens through market drug peddlers and herbal sellers who use plain language. Women find this accessible but ultimately trust formal providers more for accuracy and legal accountability."}},
+  {id:16,cov:1,c:["GH"],pt:["Tx"],
+   title:"Request for an all-in-one multi-condition treatment",
+   summary:"Ghana participants specifically called for a single medication to address multiple pregnancy health conditions simultaneously, reducing overall pill burden.",
+   notes:{GH:"'They mentioned that there are many medications they take during pregnancy. They therefore recommended a drug that can cure most of the health conditions produced.'"}},
+  {id:17,cov:1,c:["GH"],pt:["Tx"],
+   title:"No medicine quality fears expressed",
+   summary:"Unlike Kenya and Tanzania, no Ghana participant raised concerns about medicine quality, storage, efficacy, or foetal safety — a striking contrast across all three FGDs.",
+   notes:{GH:"No quality concerns about PE or anemia medicines. No fears about taking medicines during pregnancy. Only complaint: large number of pills per dose."}},
+  {id:18,cov:1,c:["KE"],pt:["PE"],
+   title:"Governance and accountability concerns (MPDSR)",
+   summary:"Kenya community leaders raised concerns about underreporting of maternal deaths, medical negligence, and MPDSR transparency — reducing trust that shapes demand for better PE diagnostics.",
+   notes:{KE:"Concerns about medical negligence, underreporting of maternal deaths, and lack of MPDSR transparency contribute to reduced trust in healthcare facilities and influence care-seeking behaviour."}},
+  {id:19,cov:1,c:["KE"],pt:["Hb","AE"],
+   title:"Stigma and fear of HIV testing as anemia-diagnosis barrier",
+   summary:"Kenya community leaders identified fear of incidental HIV diagnosis during comprehensive anemia testing as a deterrent — limiting uptake of the full etiology workup.",
+   notes:{KE:"Reluctance to undergo testing due to stigma (e.g. fear of HIV diagnosis), particularly among refugees. Creates a specific barrier to comprehensive diagnostic workup for anemia."}},
+  {id:20,cov:1,c:["KE"],pt:["Tx","Hb"],
+   title:"Low male involvement in maternal health",
+   summary:"Kenya community leaders identified limited male involvement as a factor shaping maternal health outcomes and treatment adherence.",
+   notes:{KE:"Poverty, food insecurity, and limited male involvement continue to shape maternal health outcomes, affecting both access to care and ability to adhere to recommendations."}},
+  {id:21,cov:1,c:["TZ"],pt:["PE","Tx"],
+   title:"Traditional healer engagement recommended",
+   summary:"Tanzania women recommended engaging local traditional healers (waganga wa kienyeji), as many village women consult them first when something feels wrong during pregnancy.",
+   notes:{TZ:"'Reach out to local healers (waganga wa kienyeji) to get their input as a lot of women in local/village settings tend to go to them when they feel something is wrong with their pregnancies.'"}},
+  {id:22,cov:1,c:["TZ"],pt:["AE","Tx"],
+   title:"Misconception: iron delays future conception",
+   summary:"A specific misconception in Tanzania: some women believe iron medication delays their ability to conceive after the pregnancy — an IFAS adherence barrier not reported elsewhere.",
+   notes:{TZ:"CHWs identified two IFAS adherence barriers: (1) metallic taste, and (2) the specific concern that medication would prolong chances of conceiving in the future."}},
+  {id:23,cov:1,c:["TZ"],pt:["Tx"],
+   title:"Insurance refill timing mismatch",
+   summary:"Tanzania-specific: 30-day insurance blocks expire on the same day as clinic appointments, creating a supply gap requiring extra trips and transport costs.",
+   notes:{TZ:"Coverage issued in 30-day blocks; clinic appointments often fall on day 30 → supply gap before next refill. Women must make extra trips mid-week to obtain medication."}},
+  {id:24,cov:1,c:["TZ"],pt:["Tx"],
+   title:"Methyldopa as near-universal PE treatment",
+   summary:"All ten Tanzania women participants received methyldopa — a striking drug consistency not matched in Ghana or Kenya, where a wider range of antihypertensives were reported.",
+   notes:{TZ:"All participants received methyldopa (varying dosages). Two were also prescribed aspirin in the final trimester; one experienced fetal loss. May reflect local formulary specifics."}},
+  {id:25,cov:1,c:["TZ"],pt:["Hb"],
+   title:"Pica behaviors as community-level anemia cues",
+   summary:"Tanzania CHWs used pica behaviors — cravings for charcoal and a local soil product called 'Puma' — as community-level triggers for Hb-testing referral.",
+   notes:{TZ:"CHWs described cravings for charcoal and 'Puma' (local soil) as reliable community-level signals for referral. Women also self-reported eating rice grains or charcoal."}},
+  {id:26,cov:1,c:["TZ"],pt:["Tx"],
+   title:"Half-dosage provision requiring pharmacy supplement",
+   summary:"Tanzania-specific: women receive only half their required anemia medication dose at the clinic and must purchase the rest from a pharmacy.",
+   notes:{TZ:"In practice women receive enough folic acid for approximately one week, then must purchase the rest. Cost is 'not much' for employed women but prohibitive for those without income."}},
+
+  // ── SELF-MONITORING ─────────────────────────────────────────────────────────
+  {id:27,cov:3,c:["GH","KE","TZ"],pt:["BP","SM"],
+   title:"Women support home-based BP self-monitoring",
+   summary:"All three FGDs documented women's support for home-based BP self-monitoring as a practical response to facility access barriers, though the motivation and depth of discussion differed by setting.",
+   notes:{
+     GH:"Strong support across all participants. Framed as a solution to frequent facility and pharmacy trips and discomfort with current cuff devices. Having a personal device was seen as enabling early detection of abnormal BP, which would then trigger a follow-up at the facility. Notably, participants simultaneously stated that 'only people with licenses should be given the mandate to operate it' — signalling a preference for supervised or semi-supervised use rather than fully independent self-monitoring.",
+     KE:"Strongly supported by women (FGD 1). Described as a practical solution to long wait times, limited access, and the need for frequent monitoring. Personal devices seen as enabling earlier detection and reducing reliance on overburdened healthcare facilities.",
+     TZ:"Women recommended both more devices and 'a model for self-monitoring' in the context of critical device shortages at district hospitals (typically only two BP machines per hospital — one for clinic, one for labour ward). The motivation here is systemic (shortage) as much as access-driven."
+   }},
+
+  {id:28,cov:1,c:["KE"],pt:["BP","SM"],
+   title:"Community leaders: community not ready for self-monitoring at scale",
+   summary:"Kenya community leaders pushed back against self-monitoring, arguing that low health literacy, misinterpretation risk, and a precedent of distributed devices going unused make it currently unfeasible — the only explicit counter-voice to self-monitoring demand across all three FGDs.",
+   notes:{
+     KE:"Most participants felt the community is not yet in a position to support self-monitoring on any meaningful scale. Concerns raised: low health literacy, poor adherence to medical guidance, risk of misinterpretation and self-diagnosis without appropriate follow-up, device loss or misuse in highly mobile urban populations. Key precedent: previously distributed health devices were 'often not retained or used consistently.' Specific concern that devices would be underutilised once pregnancy ends. Preferred model: CHPs equipped with portable devices to conduct regular household visits, perform screenings, interpret results, and facilitate referrals — rather than devices held directly by women."
+   }},
+
+  {id:29,cov:2,c:["GH","KE"],pt:["BP","SM"],
+   title:"Self-monitoring only viable with training, system integration, and supervised access",
+   summary:"Both Ghana and Kenya emphasised that self-monitoring devices require system integration — not standalone distribution — to be effective, with training, insurance or government access, and clear follow-up pathways as minimum conditions.",
+   notes:{
+     GH:"Participants supported home monitoring but specified that monitoring should ideally be done at hospital or pharmacy where it can be 'accurately read, correctly monitored and interpreted.' CHW home visits with new devices were also endorsed. The requirement that only licensed personnel operate devices suggests women envision a supervised model (e.g., CHW-administered at home visit) rather than fully independent patient use.",
+     KE:"Articulated an explicit ideal model: affordable, easy-to-use, accurate devices; access through government support, community health systems, or social health insurance schemes; clear instructions on use and interpretation of results; distribution through local clinics or CHPs with periodic provider follow-up. 'Accessible technology + user education + integration with the formal health system' described as the minimum conditions for effective and reliable self-monitoring."
+   }},
+
+  {id:30,cov:1,c:["GH"],pt:["BP","SM"],
+   title:"Design preference: non-cuff, touch-based or body-worn form factor",
+   summary:"Ghana women expressed specific design preferences for self-monitoring BP devices — wanting to move away from uncomfortable tight cuffs toward touch-based, wearable, thermometer-like, or scale-like designs.",
+   notes:{
+     GH:"Participants suggested devices that measure BP by placing the hand on the device, or that can be worn on any part of the body. Specific form factor analogies mentioned: thermometer-like and weighing scale-like. The desire to move away from cuff-based measurement was directly linked to discomfort ('too tight') with current devices. This is the most detailed product design input for self-monitoring across all three FGDs."
+   }},
+
+  {id:31,cov:1,c:["GH"],pt:["BP","SM"],
+   title:"Mobile apps for BP monitoring explicitly distrusted for accuracy",
+   summary:"Ghana women raised smartphone apps as a potential BP monitoring channel but immediately qualified this with distrust of their accuracy — the only mention of app-based monitoring across all three FGDs.",
+   notes:{
+     GH:"Women mentioned mobile applications as a means of monitoring blood pressure but were 'quick to add that they do not trust the efficiency of the results it generates.' This is the sole reference to app-based BP monitoring across all three FGDs, and it came as an unprompted, immediate accuracy caveat. Implication: digital/connected features are not inherently attractive to this population if perceived accuracy is in question."
+   }},
+
+  {id:32,cov:1,c:["GH"],pt:["Hb","SM"],
+   title:"Demand for a personal home Hb monitoring device",
+   summary:"Ghana women specifically called for a personal haemoglobin machine for home use — extending the self-monitoring appetite beyond BP to anemia screening, and the only direct participant call for home Hb monitoring across all three FGDs.",
+   notes:{
+     GH:"In the key takeaways, participants explicitly called for 'the provision of a hemoglobin machine they can personally use at home.' This was listed alongside other priority demands (early PE risk detection tool, all-in-one treatment, alternative to blood transfusion). It is distinct from and extends beyond the BP self-monitoring discussion — suggesting an appetite for home-based anemia screening tools as well as cardiovascular monitoring."
+   }},
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+const S = {view:"trends", ptF:"All", covF:0, spot:"GH", exp:new Set()};
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function getFiltered(){
+  return D.filter(f=>(S.ptF==="All"||f.pt.includes(S.ptF))&&(S.covF===0||f.cov===S.covF))
+          .sort((a,b)=>b.cov-a.cov);
+}
+function ptCount(k){ return k==="All"?D.length:D.filter(f=>f.pt.includes(k)).length; }
+
+function covBadge(cov){
+  if(cov===3) return `<span class="badge" style="background:#D1FAE5;color:#065F46">All 3 countries</span>`;
+  if(cov===2) return `<span class="badge" style="background:#EDE9FE;color:#4C1D95">2-country trend</span>`;
+  return `<span class="badge" style="background:#FEF3C7;color:#92400E">Country-specific</span>`;
+}
+
+function ptTagsHTML(pt){
+  return `<div class="pt-tags">${pt.map(k=>{const p=PT[k];return`<span class="pt-tag" style="background:${p.bg};color:${p.c}">${p.label}</span>`;}).join("")}</div>`;
+}
+
+function dotsHTML(countries){
+  return `<div class="country-dots">${["GH","KE","TZ"].map(code=>{
+    const a=countries.includes(code),s=CS[code];
+    return a?`<span class="cdot" style="background:${s.bg};color:${s.c};font-weight:500">${COUNTRIES[code]}</span>`
+            :`<span class="cdot inactive">${COUNTRIES[code]}</span>`;
+  }).join("")}</div>`;
+}
+
+function cardHTML(f){
+  const open=S.exp.has(f.id);
+  const notes=open?`<div class="country-notes">${f.c.map(code=>{
+    const s=CS[code];
+    return`<div><span class="note-pill" style="background:${s.bg};color:${s.c}">${COUNTRIES[code]}</span><p class="note-text">${f.notes[code]}</p></div>`;
+  }).join("")}</div>`:"";
+  return `<div class="card">
+    ${covBadge(f.cov)}
+    <p class="card-title">${f.title}</p>
+    <p class="card-summary">${f.summary}</p>
+    ${ptTagsHTML(f.pt)}
+    ${dotsHTML(f.c)}
+    <button class="expand-btn" onclick="toggleExp(${f.id})">
+      <span style="font-size:10px">${open?"▲":"▼"}</span>&nbsp;${open?"Hide":"Show"} country notes
+    </button>
+    ${notes}
+  </div>`;
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function render(){
+  const nC=D.filter(f=>f.cov===3).length;
+  const nT=D.filter(f=>f.cov===2).length;
+  const nU=D.filter(f=>f.cov===1).length;
+
+  let h=`
+  <div class="stat-row">
+    <div class="stat-card" style="background:#D1FAE5;border-color:#6EE7B7" onclick="gotoTrends(3)">
+      <div class="stat-n" style="color:#065F46">${nC}</div>
+      <div class="stat-l" style="color:#065F46">Cross-country consensus</div>
+    </div>
+    <div class="stat-card" style="background:#EDE9FE;border-color:#C4B5FD" onclick="gotoTrends(2)">
+      <div class="stat-n" style="color:#4C1D95">${nT}</div>
+      <div class="stat-l" style="color:#4C1D95">Two-country trends</div>
+    </div>
+    <div class="stat-card" style="background:#FEF3C7;border-color:#FCD34D" onclick="gotoTrends(1)">
+      <div class="stat-n" style="color:#92400E">${nU}</div>
+      <div class="stat-l" style="color:#92400E">Country-specific findings</div>
+    </div>
+  </div>
+  <div class="view-tabs">
+    <button class="tab-btn ${S.view==="trends"?"active":""}" onclick="setView('trends')">Trends overview</button>
+    <button class="tab-btn ${S.view==="spotlight"?"active":""}" onclick="setView('spotlight')">Country spotlight</button>
+  </div>`;
+
+  if(S.view==="trends"){
+    // product type chips
+    const allA=S.ptF==="All";
+    let ptRow=`<button class="chip" style="${allA?"background:#111827;color:#fff;border-color:#111827;font-weight:600":""}" onclick="setPt('All')">All (${D.length})</button>`;
+    PT_ORDER.forEach(k=>{
+      const p=PT[k],a=S.ptF===k;
+      ptRow+=`<button class="chip" style="${a?`background:${p.aBg};color:${p.active};border-color:${p.active};font-weight:600`:""}" onclick="setPt('${k}')">
+        <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${a?p.active:p.bg};margin-right:4px;vertical-align:middle"></span>${p.label} (${ptCount(k)})</button>`;
+    });
+
+    // coverage chips
+    const covDefs=[{v:0,l:"All findings",as:""},{v:3,l:"Consensus — all 3",as:"background:#D1FAE5;color:#065F46;border-color:#6EE7B7;"},{v:2,l:"2-country trend",as:"background:#EDE9FE;color:#4C1D95;border-color:#C4B5FD;"},{v:1,l:"Country-specific",as:"background:#FEF3C7;color:#92400E;border-color:#FCD34D;"}];
+    let covRow=covDefs.map(({v,l,as})=>`<button class="chip ${S.covF===v?"active":""}" style="${S.covF===v?as:""}" onclick="setCov(${v})">${l}</button>`).join("");
+
+    const rows=getFiltered();
+    const note=S.ptF!=="All"?`<span class="inline-badge" style="background:${PT[S.ptF].bg};color:${PT[S.ptF].c}">${PT[S.ptF].label}</span>`:"";
+    const cards=rows.length?rows.map(f=>cardHTML(f)).join(""):`<p class="empty-msg">No findings match these filters.</p>`;
+
+    h+=`
+    <div class="filter-section"><div class="filter-label">Product area</div><div class="filter-row">${ptRow}</div></div>
+    <div class="filter-section" style="margin-bottom:1.5rem"><div class="filter-label">Coverage</div><div class="filter-row">${covRow}</div></div>
+    <div class="results-note">Showing ${rows.length} of ${D.length} findings ${note}</div>
+    <div class="card-grid">${cards}</div>`;
+
+  } else {
+    const spoU=D.filter(f=>f.cov===1&&f.c.includes(S.spot));
+    const spoS=D.filter(f=>f.cov===2&&f.c.includes(S.spot));
+    const spoAll=D.filter(f=>f.c.includes(S.spot)).length;
+
+    const cBtns=["GH","KE","TZ"].map(code=>{
+      const a=S.spot===code,s=CS[code];
+      return`<button class="country-btn" style="${a?`background:${s.bg};color:${s.c};border-color:${s.border};font-weight:600`:""}" onclick="setSpot('${code}')">${COUNTRIES[code]}</button>`;
+    }).join("");
+
+    const uSec=spoU.length?`<div class="section-block"><p class="section-heading">Unique to ${COUNTRIES[S.spot]}</p><div class="card-grid">${spoU.map(f=>cardHTML(f)).join("")}</div></div>`:"";
+    const sSec=spoS.length?`<div class="section-block"><p class="section-heading">Shared with one other country</p><div class="card-grid">${spoS.map(f=>cardHTML(f)).join("")}</div></div>`:"";
+    const nC=D.filter(f=>f.cov===3).length;
+
+    h+=`
+    <div class="country-selector">${cBtns}</div>
+    <div class="stats-row">
+      <div class="mini-stat"><div class="mini-n">${spoU.length}</div><div class="mini-l">Unique findings</div></div>
+      <div class="mini-stat"><div class="mini-n">${spoS.length}</div><div class="mini-l">Shared with one other</div></div>
+      <div class="mini-stat"><div class="mini-n">${spoAll}</div><div class="mini-l">Total (incl. consensus)</div></div>
+    </div>
+    ${uSec}${sSec}
+    <div class="consensus-note"><p><strong>${nC} findings are shared across all three countries</strong> — symptom-driven diagnosis, BP device gaps, presumptive iron, stockouts, financial burden, and plain-language education.
+    <button class="link-btn" onclick="gotoTrends(3)">View in Trends overview →</button></p></div>`;
+  }
+
+  document.getElementById("root").innerHTML=h;
+}
+
+// ── ACTIONS ───────────────────────────────────────────────────────────────────
+function setView(v){S.view=v;render();}
+function setPt(v){S.ptF=v;render();}
+function setCov(v){S.covF=v;render();}
+function setSpot(v){S.spot=v;render();}
+function toggleExp(id){S.exp.has(id)?S.exp.delete(id):S.exp.add(id);render();}
+function gotoTrends(cov){S.view="trends";S.covF=cov;S.ptF="All";render();}
+
+render();
+</script>
+</body>
+</html>
